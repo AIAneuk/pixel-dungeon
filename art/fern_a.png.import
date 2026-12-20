@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmdq5hpwfhlx8"
-path="res://.godot/imported/spitter.png-6729816dbacab843ffc4d74c80a6ddd2.ctex"
+uid="uid://dde7f6fu3i6dn"
+path="res://.godot/imported/fern_a.png-7a08b1b7ebc8de1331582c4bef28867d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/spitter.png"
-dest_files=["res://.godot/imported/spitter.png-6729816dbacab843ffc4d74c80a6ddd2.ctex"]
+source_file="res://art/fern_a.png"
+dest_files=["res://.godot/imported/fern_a.png-7a08b1b7ebc8de1331582c4bef28867d.ctex"]
 
 [params]
 

@@ -6,16 +6,17 @@ signal restart_requested
 const DEATH_LINES := [
 	"The dark keeps what it takes. Including your boots.",
 	"Your lantern has been added to the Lost and Found.",
-	"The Hollows will be telling this story for weeks.",
-	"Somewhere, a Bramble Boar is doing a little victory dance.",
+	"The Acolytes will be telling this story for weeks.",
+	"Somewhere, a Plague Hulk is doing a little victory dance.",
+	"Good news: zombie wizards have a great apprenticeship scheme.",
 	"The forest has added you to its compost plan.",
 	"Good news: you are now very well ventilated.",
 	"The woods thank you for your donation of one (1) Warden.",
 ]
 
 const VICTORY_LINES := [
-	"The Rotwood Stag is now just Rotwood. The forest is a little less rude.",
-	"You won! The Hollows have filed a formal complaint.",
+	"Archmage Mossrot has finally retired. Permanently.",
+	"You won! The Grave Mages have filed a formal complaint.",
 	"The woods are quiet. Suspiciously quiet. Probably fine.",
 ]
 

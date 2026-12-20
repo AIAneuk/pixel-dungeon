@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nnktamsl2i6c"
-path="res://.godot/imported/barb.png-4f0029ff31e6ff88b31618cdb5949cbc.ctex"
+uid="uid://bnctuf160c3uc"
+path="res://.godot/imported/tallgrass_a.png-9b7932fe47700f73c8c5c4925834bee4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/barb.png"
-dest_files=["res://.godot/imported/barb.png-4f0029ff31e6ff88b31618cdb5949cbc.ctex"]
+source_file="res://art/tallgrass_a.png"
+dest_files=["res://.godot/imported/tallgrass_a.png-9b7932fe47700f73c8c5c4925834bee4.ctex"]
 
 [params]
 

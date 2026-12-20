@@ -8,10 +8,10 @@ extends Node
 ## How many animation frames each sprite sheet has (side by side).
 const FRAMES := {
 	"hero": 6,  # 0-1 idle, 2-5 walk
-	"hollow": 2,
-	"spitter": 2,
-	"boar": 2,
-	"stag": 2,
+	"acolyte": 2,
+	"mage": 2,
+	"hulk": 2,
+	"archmage": 2,
 }
 
 var _cache := {}

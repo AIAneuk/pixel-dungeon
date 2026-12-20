@@ -6,15 +6,15 @@ extends Node2D
 ## move on. The last level holds the boss. Dying sends you back to the
 ## start with nothing, so play carefully.
 
-const DARKNESS := Color(0.12, 0.16, 0.19)
+const DARKNESS := Color(0.16, 0.2, 0.23)
 
 ## The level set. The last one is always the boss.
 const LEVELS := [
-	{"name": "Gloomwood Edge", "pool": ["hollow"], "per_clearing": 2},
-	{"name": "Spitting Thicket", "pool": ["hollow", "spitter"], "per_clearing": 3},
-	{"name": "Boar Country", "pool": ["hollow", "spitter", "boar"], "per_clearing": 3},
-	{"name": "The Deep Dark", "pool": ["hollow", "spitter", "boar"], "per_clearing": 4},
-	{"name": "Heart of the Rotwood", "boss": true},
+	{"name": "Gloomwood Edge", "pool": ["acolyte"], "per_clearing": 2},
+	{"name": "The Sunken Graves", "pool": ["acolyte", "mage"], "per_clearing": 3},
+	{"name": "Ruins of the Hex Order", "pool": ["acolyte", "mage", "hulk"], "per_clearing": 3},
+	{"name": "The Deep Dark", "pool": ["acolyte", "mage", "hulk"], "per_clearing": 4},
+	{"name": "Mossrot's Sanctum", "boss": true},
 ]
 
 var world: Node2D
@@ -115,21 +115,24 @@ func _load_level(index: int) -> void:
 			"tree":
 				var t := Sprite2D.new()
 				t.set_script(preload("res://scripts/tree.gd"))
-				t.texture = Art.tex(["tree_a", "tree_b", "tree_c"][level.rng.randi() % 3])
+				t.texture = Art.tex(["tree_a", "tree_b", "tree_c", "tree_d"][level.rng.randi() % 4])
 				t.position = pos
 				t.flip_h = level.rng.randf() < 0.5
 				world.add_child(t)
-			"rock", "stump":
+			"rock", "stump", "log", "pillar_a", "pillar_b", "ruin_wall", "grave_a", "grave_b", "rune_stone":
+				# Solid things you have to walk around.
 				var body := StaticBody2D.new()
 				body.collision_layer = Game.LAYER_WALLS
 				var shape := CollisionShape2D.new()
-				var c := CircleShape2D.new()
-				c.radius = 5.0
-				shape.shape = c
+				var tex := Art.tex(kind)
+				var r := RectangleShape2D.new()
+				r.size = Vector2(tex.get_width() - 4, 6)
+				shape.shape = r
+				shape.position = Vector2(0, -3)
 				body.add_child(shape)
 				var s := Sprite2D.new()
-				s.texture = Art.tex(kind)
-				s.offset = Vector2(0, -2)
+				s.texture = tex
+				s.offset = Vector2(0, -tex.get_height() / 2.0 + 1.0)
 				body.add_child(s)
 				body.position = pos
 				world.add_child(body)
@@ -162,7 +165,7 @@ func _load_level(index: int) -> void:
 
 	if boss_level:
 		var b := Boss.new()
-		b.setup("stag")
+		b.setup("archmage")
 		b.position = level.clearings[0]
 		b.killed.connect(_on_boss_killed)
 		world.add_child(b)
@@ -234,7 +237,7 @@ func _on_enemy_killed(e: Node2D) -> void:
 func _on_boss_killed(_b: Node) -> void:
 	finished = true
 	Game.shake(8.0)
-	hud.show_message("The Rotwood Stag falls", 3.0)
+	hud.show_message("Archmage Mossrot crumbles", 3.0)
 	await get_tree().create_timer(2.5).timeout
 	hud.show_victory(Game.run_seed, run_time / 60.0)
 

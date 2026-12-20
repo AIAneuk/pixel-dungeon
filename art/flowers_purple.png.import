@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djavaowq6431f"
-path="res://.godot/imported/boar.png-e12f03d222d4a440bf98c01116330114.ctex"
+uid="uid://busk7it8sioju"
+path="res://.godot/imported/flowers_purple.png-4be8cf283a2d0b1eaf193756862603c0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/boar.png"
-dest_files=["res://.godot/imported/boar.png-e12f03d222d4a440bf98c01116330114.ctex"]
+source_file="res://art/flowers_purple.png"
+dest_files=["res://.godot/imported/flowers_purple.png-4be8cf283a2d0b1eaf193756862603c0.ctex"]
 
 [params]
 

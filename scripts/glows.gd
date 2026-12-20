@@ -25,10 +25,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	for p in mushrooms:
+	for g in mushrooms:
+		var p: Vector2 = g[0]
+		var c: Color = g[1]
 		var pulse := 0.5 + 0.2 * sin(_t * 2.0 + p.x * 0.1)
-		draw_circle(p + Vector2(0, -3), 7.0, Color(0.15, 0.45, 0.6, 0.12 * pulse))
-		draw_circle(p + Vector2(0, -3), 3.0, Color(0.4, 0.8, 1.0, 0.25 * pulse))
+		draw_circle(p, 8.0, Color(c.r * 0.4, c.g * 0.4, c.b * 0.4, 0.14 * pulse))
+		draw_circle(p, 3.0, Color(c.r, c.g, c.b, 0.25 * pulse))
 	for f in fireflies:
 		var base: Vector2 = f[0]
 		var ph: float = f[1]

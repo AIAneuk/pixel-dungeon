@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3fqkf4qpn1jt"
-path="res://.godot/imported/stag.png-6228f90d54739a3f164cd40649998195.ctex"
+uid="uid://ms6x278v4dvr"
+path="res://.godot/imported/log.png-d37290f737a1e7b69aef14e4b219a3f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stag.png"
-dest_files=["res://.godot/imported/stag.png-6228f90d54739a3f164cd40649998195.ctex"]
+source_file="res://art/log.png"
+dest_files=["res://.godot/imported/log.png-d37290f737a1e7b69aef14e4b219a3f6.ctex"]
 
 [params]
 

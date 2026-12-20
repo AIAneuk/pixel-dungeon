@@ -1,16 +1,17 @@
 class_name Boss
 extends Enemy
-## The Rotwood Stag: the boss at the end of the forest level set.
+## Archmage Mossrot: a giant zombie wizard, boss of the Gloomwood.
 ##
 ## Attack patterns, each with a clear warning:
-##  1. Root burst: red rings appear under and around you, then roots erupt.
-##  2. Antler charge: a long red bar shows its path, then it charges.
-##     If it hits a tree it is stunned for a while: your best chance.
-##  3. (below half health) Call of the wood: summons Hollows, and every
-##     attack gets a little faster.
+##  1. Grave hands: red rings appear under and around you, then dead
+##     hands burst out of the ground.
+##  2. Spectral rush: a long red bar shows its path, then it rushes you.
+##     If it hits a wall it is dazed for a while: your best chance.
+##  3. (below half health) Raise the dead: summons Rotting Acolytes, and
+##     every attack gets a little faster.
 
 const BOSS_DATA := {
-	"name": "The Rotwood Stag", "behaviour": "boss", "sprite": "stag",
+	"name": "Archmage Mossrot", "behaviour": "boss", "sprite": "archmage",
 	"hp": 650, "speed": 38.0, "damage": 16, "range": 0.0,
 	"windup": 1.0, "recover": 0.9, "charge_speed": 260.0, "charge_time": 0.8,
 	"radius": 14.0, "heavy": true,
@@ -24,15 +25,23 @@ var summon_points: Array = []
 
 
 func setup(_kind_name: String) -> void:
-	kind = "stag"
+	kind = "archmage"
 	data = BOSS_DATA
 
 
 func _ready() -> void:
 	starts_asleep = true
 	super._ready()
-	sprite.scale = Vector2(2, 2)
+	sprite.scale = Vector2(1.6, 1.6)
 	add_to_group("bosses")
+	# An eerie green glow so the boss is never lost in the dark.
+	var glow := PointLight2D.new()
+	glow.texture = Art.light_texture()
+	glow.color = Color(0.45, 1.0, 0.35)
+	glow.energy = 0.7
+	glow.texture_scale = 0.45
+	glow.position = Vector2(0, -40)
+	add_child(glow)
 
 
 func phase_speed() -> float:
@@ -53,7 +62,7 @@ func _physics_process(delta: float) -> void:
 		to_hero = hero.global_position - global_position
 	if not enraged and hp < max_hp * 0.5:
 		enraged = true
-		Game.float_text(global_position + Vector2(0, -50), "The wood answers!", Color("ff8a5c"))
+		Game.float_text(global_position + Vector2(0, -50), "Rise, my students!", Color("ff8a5c"))
 		Game.shake(5.0)
 
 	velocity = Vector2.ZERO
@@ -93,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	var moved := move_and_slide()
 	if moved and state == "charge" and get_slide_collision_count() > 0:
 		Game.shake(6.0)
-		Game.float_text(global_position + Vector2(0, -40), "stuck!", Color("ffcf5a"))
+		Game.float_text(global_position + Vector2(0, -40), "dazed!", Color("ffcf5a"))
 		_set_state("stunned", 1.8)
 	telegraph.queue_redraw()
 
@@ -144,7 +153,7 @@ func _release(_hero: Node2D) -> void:
 	elif lock_dir == Vector2.ONE:  # summon
 		for p in summon_points:
 			var e := Enemy.new()
-			e.setup("hollow")
+			e.setup("acolyte")
 			e.position = p
 			get_parent().add_child(e)
 		summon_points.clear()
@@ -163,15 +172,16 @@ func draw_telegraph(ci: Node2D) -> void:
 	if dead:
 		return
 	var pos := global_position
-	if state != "spawn" and not Game.is_lit(pos):
-		var c := Color(1.0, 0.45, 0.25, 0.9)
-		var eye := pos + Vector2(14 if not sprite.flip_h else -16, -50)
-		ci.draw_rect(Rect2(eye, Vector2(2, 2)), c)
 	if root_burst_time > 0.0:
 		for p in root_targets:
-			for i in 6:
-				var a := TAU * i / 6.0
-				ci.draw_line(p, p + Vector2.from_angle(a) * 16.0 + Vector2(0, -6), Color("8a6244"), 2.0)
+			# Bony hands bursting out of the ground.
+			for i in 5:
+				var a := -PI * 0.9 + PI * 0.8 * i / 4.0
+				var tip: Vector2 = p + Vector2.from_angle(a) * 14.0
+				ci.draw_line(p, tip, Color("d9d1b4"), 2.0)
+				ci.draw_line(tip, tip + Vector2.from_angle(a - 0.5) * 4.0, Color("d9d1b4"), 1.0)
+				ci.draw_line(tip, tip + Vector2.from_angle(a + 0.5) * 4.0, Color("d9d1b4"), 1.0)
+			ci.draw_circle(p, 6.0, Color(0.55, 1.0, 0.35, 0.35))
 	if state != "windup":
 		return
 	var total := 1.0 * phase_speed()

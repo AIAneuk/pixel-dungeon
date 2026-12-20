@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b124c2ke1by77"
-path="res://.godot/imported/hollow.png-bbe456edd2d0ee273df7b3b6a02175fd.ctex"
+uid="uid://1cw0wdsfb2kj"
+path="res://.godot/imported/pillar_a.png-f4d627d7ba46d70fd71c4697314c96ed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/hollow.png"
-dest_files=["res://.godot/imported/hollow.png-bbe456edd2d0ee273df7b3b6a02175fd.ctex"]
+source_file="res://art/pillar_a.png"
+dest_files=["res://.godot/imported/pillar_a.png-f4d627d7ba46d70fd71c4697314c96ed.ctex"]
 
 [params]
 

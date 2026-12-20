@@ -1,8 +1,8 @@
 extends Node2D
 ## Level: a stretch of dark forest the hero walks through, left to right.
 ##
-## Each level is grown from the run's seed: a winding path through dense
-## woods, with clearings where monsters wait. Clear them all and the
+## Each level is grown from the run's seed: a winding, mossy cobblestone
+## road through dense woods, with ruined clearings where monsters wait. Clear them all and the
 ## waystone at the far end wakes up and takes you to the next level.
 ## The last level of the set is a big clearing with the boss.
 
@@ -22,7 +22,7 @@ var exit_point := Vector2.ZERO
 var path_points: Array = []  # along the middle of the path, left to right
 var clearings: Array = []  # centres of the clearings (pixels)
 var campfire_points: Array = []
-var glow_points: Array = []  # glowing mushrooms, drawn above the dark
+var glow_points: Array = []  # [position, colour]: mushrooms and runes, drawn above the dark
 var decor: Array = []  # [kind, position]
 var rng := RandomNumberGenerator.new()
 
@@ -61,9 +61,11 @@ func _carve_path_level() -> void:
 		var half := 3 if rng.randf() < 0.7 else 4
 		for y in range(int(cy) - half, int(cy) + half + 1):
 			_put(x, y, GRASS)
-		# A dirt track down the middle of the path.
-		for y in range(int(cy) - 1, int(cy) + 1):
-			_put(x, y, PATH)
+		# An old cobblestone road down the middle, broken at the edges.
+		for y in range(int(cy) - 1, int(cy) + 2):
+			var edge := y != int(cy)
+			if not edge or rng.randf() > 0.18:
+				_put(x, y, PATH)
 		if x % 2 == 0:
 			path_points.append(_px(x, int(cy)))
 	# Three clearings where monsters wait, plus a small one at each end.
@@ -85,7 +87,7 @@ func _carve_boss_level() -> void:
 	for x in range(1, 27):
 		for y in range(cy - 3, cy + 4):
 			_put(x, y, GRASS)
-		for y in range(cy - 1, cy + 1):
+		for y in range(cy - 1, cy + 2):
 			_put(x, y, PATH)
 		if x % 2 == 0:
 			path_points.append(_px(x, cy))
@@ -95,6 +97,12 @@ func _carve_boss_level() -> void:
 	hero_start = _px(3, cy)
 	exit_point = _px(32, cy)
 	campfire_points.append(_px(14, cy - 3))
+	# The sanctum: a ring of broken pillars around the boss's clearing.
+	for i in 10:
+		var a := TAU * i / 10.0
+		var p := _px(32, cy) + Vector2(cos(a) * 150.0, sin(a) * 118.0)
+		if p.x > _px(24, cy).x:
+			decor.append(["pillar_a" if i % 2 == 0 else "pillar_b", p])
 
 
 func _carve_circle(cx: int, cy: int, r: int) -> void:
@@ -109,6 +117,21 @@ func _carve_circle(cx: int, cy: int, r: int) -> void:
 
 
 func _place_decor() -> void:
+	# Ruins and graves in the clearings, away from the middle where you fight.
+	if not is_boss_level:
+		var ruin_kinds := ["pillar_a", "pillar_b", "ruin_wall", "grave_a", "grave_b", "rune_stone", "grave_a"]
+		for c in clearings:
+			for i in rng.randi_range(3, 5):
+				for attempt in 8:
+					var p: Vector2 = c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(50, 95)
+					var tx := int(p.x / TILE)
+					var ty := int(p.y / TILE)
+					if get_tile(tx, ty) == GRASS and get_tile(tx, ty - 1) != FOREST and not _near_path(tx, ty):
+						var kind: String = ruin_kinds[rng.randi() % ruin_kinds.size()]
+						decor.append([kind, p])
+						if kind == "rune_stone":
+							glow_points.append([p + Vector2(0, -6), Color(0.75, 0.5, 1.0)])
+						break
 	for y in height:
 		for x in width:
 			var t := get_tile(x, y)
@@ -116,23 +139,36 @@ func _place_decor() -> void:
 				# Trees along the edge of the woods give the path its shape.
 				var touches_open := get_tile(x, y - 1) != FOREST or get_tile(x, y + 1) != FOREST \
 					or get_tile(x - 1, y) != FOREST or get_tile(x + 1, y) != FOREST
-				if touches_open and rng.randf() < 0.55:
+				if touches_open and rng.randf() < 0.6:
 					decor.append(["tree", _px(x, y) + Vector2(rng.randf_range(-4, 4), 6)])
-				elif rng.randf() < 0.05:
+				elif rng.randf() < 0.06:
 					decor.append(["tree", _px(x, y) + Vector2(0, 6)])
 			elif t == GRASS:
 				var near_path := _near_path(x, y)
+				var p := _px(x, y) + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
 				var roll := rng.randf()
-				if roll < 0.04:
-					decor.append(["bush", _px(x, y)])
-				elif roll < 0.055 and not near_path:
-					decor.append(["rock", _px(x, y)])
-				elif roll < 0.075:
-					var p := _px(x, y) + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
+				if get_tile(x, y - 1) == PATH or get_tile(x, y + 1) == PATH:
+					# Grass and moss creeping over the road's edge.
+					if roll < 0.35:
+						decor.append([["tallgrass_a", "tallgrass_b", "moss_clump"][rng.randi() % 3], p])
+					continue
+				if roll < 0.06:
+					decor.append([["fern_a", "fern_b"][rng.randi() % 2], p])
+				elif roll < 0.12:
+					decor.append([["tallgrass_a", "tallgrass_b"][rng.randi() % 2], p])
+				elif roll < 0.145:
+					decor.append([["flowers_purple", "flowers_white"][rng.randi() % 2], p])
+				elif roll < 0.165:
+					decor.append(["moss_clump", p])
+				elif roll < 0.185:
 					decor.append(["mushroom", p])
-					glow_points.append(p)
-				elif roll < 0.082 and not near_path:
-					decor.append(["stump", _px(x, y)])
+					glow_points.append([p + Vector2(0, -3), Color(0.4, 0.8, 1.0)])
+				elif roll < 0.192 and not near_path:
+					decor.append(["rock", p])
+				elif roll < 0.197 and not near_path:
+					decor.append(["log", p])
+				elif roll < 0.2 and not near_path:
+					decor.append(["stump", p])
 
 
 func _near_path(x: int, y: int) -> bool:
@@ -200,9 +236,13 @@ func _draw() -> void:
 			var index := 0
 			match t:
 				FOREST:
-					index = 5 + h % 2
+					index = 8 + h % 3
 				GRASS:
-					index = h % 3
+					index = h % 4
 				PATH:
-					index = 3 + h % 2
+					# More moss where the road meets the grass.
+					var edge := get_tile(x, y - 1) != PATH or get_tile(x, y + 1) != PATH
+					index = 4 + h % 4
+					if edge:
+						index = [6, 7, 11][h % 3]
 			draw_texture_rect_region(tiles, Rect2(x * TILE, y * TILE, TILE, TILE), Rect2(index * TILE, 0, TILE, TILE))

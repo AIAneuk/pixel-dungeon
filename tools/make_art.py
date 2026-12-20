@@ -13,6 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hero_grid import HERO  # noqa: E402
+import creature_grids as CG  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "art")
 OUTLINE = (12, 10, 16, 255)
@@ -38,6 +39,13 @@ PAL = {
     "x": hexc("1a1512"), "z": hexc("b8e0ff"), "Z": hexc("e8fbff"),
     "q": hexc("8a2b3a"), "Q": hexc("d94a5c"), "n": hexc("dcd2b8"),
     "f": hexc("f7c85a"), "F": hexc("fff0b0"), "r": hexc("a33b2a"),
+    # zombie wizards
+    "a": hexc("2a1736"), "A": hexc("46285a"), "i": hexc("6a4384"),
+    "I": hexc("c9a24a"), "j": hexc("4c6646"), "J": hexc("7b9868"),
+    "l": hexc("a9c48e"), "E": hexc("8cff5a"), "H": hexc("e6ffd2"),
+    "K": hexc("1d1828"), "N": hexc("332846"), "R": hexc("4d4852"),
+    "U": hexc("736d7a"), "w": hexc("d9d1b4"),
+    "1": hexc("3f6a2e"), "2": hexc("6c9c44"),
     "k": OUTLINE,
 }
 
@@ -140,86 +148,9 @@ def make_hero():
 
 # ---------------------------------------------------------------- creatures
 
-HOLLOW = [  # twig-wraith (chaser)
-    "....t...t.....",
-    "....tt.tt.....",
-    ".....tTTt.....",
-    "....tTTTTt....",
-    "....TxOTxT....",
-    "....TTTTTT....",
-    ".....TxxT.....",
-    "...t.tTTt.t...",
-    "..t.tTuuTt.t..",
-    "...ttTuuTtt...",
-    ".....TuuT.....",
-    ".....tTTt.....",
-    "....tt..tt....",
-    "....t....t....",
-    "...tt....tt...",
-]
 
-SPITTER = [  # thorn goblin that spits barbs (shooter)
-    "....VV..VV....",
-    ".....VvvV.....",
-    "....vvvvvv....",
-    "...vvOvvOvv...",
-    "..Vvvvvvvvv...",
-    "...vvnnnnv....",
-    "....vvvvv.....",
-    "...cCCCCCc....",
-    "..vcCcCCcCv...",
-    "..v.cCCCc.v...",
-    ".....cCCc.....",
-    "....cc..cc....",
-    "....vv..vv....",
-]
 
-BOAR = [  # bramble boar (charger)
-    "......t.t.t.t.t.......",
-    ".....tTtTtTtTtTt......",
-    "...ttTTTTTTTTTTTt.....",
-    "..tTTuTTTTTTTTTTTt....",
-    ".tTTuuTTTTTTTTTTTTtt..",
-    "tTTTTTTTTTTTTTTTTTOTt.",
-    "tTTTTTTTTTTTTTTTTTTTTn",
-    ".tTTTTTTTTTTTTTTTTuuun",
-    "..tTTTTTTTTTTTTTTTTuu.",
-    "...TTTt...TTTt..TTt...",
-    "...TT.....TT....TT....",
-    "...tt.....tt....tt....",
-]
 
-STAG = [  # the Rotwood Stag, boss of the level set (side view, facing right)
-    "....................t..t....t.....",
-    "...................tt..tt..tt.....",
-    "....................tt.tt.tt..t...",
-    ".....................ttCttt..tt...",
-    "......................tCt.ttt.....",
-    "......................tttt.t......",
-    ".......................tTTt.......",
-    "......................tTTTTt......",
-    ".....................tTTTTOTt.....",
-    ".....................tTTTTTTTTt...",
-    "......................tTTTTTTTTx..",
-    "......................tTTTTuuun...",
-    ".....................tTTTTt.......",
-    "....................tCTTTt........",
-    "..........ccccc....tCCTTTt........",
-    "....ccccccCCCCCccctCCCTTt.........",
-    "...cCCCCCCVCCCCCCCCCCTTTt.........",
-    "..tTTCCCCCCCCCVCCCCCTTTTt.........",
-    ".tTTTTTCCCCCCCCCCCTTTTTTt.........",
-    ".tTTTTTTTTTTTTTTTTTTTTTt..........",
-    ".tTTTTTTTTuuuuuuuTTTTTTt..........",
-    ".tTTTTTTTuuuuuuuuuTTTTt...........",
-    "..tTTTTTTTTTTTTTTTTTTt............",
-    "..tTTt.tTTt.....tTTt.tTt..........",
-    "..tTTt.tTTt.....tTTt.tTt..........",
-    "..tTt..tTt......tTt..tTt..........",
-    "..tTt..tTt......tTt..tTt..........",
-    "..tTt..tTt......tTt..tTt..........",
-    "..xxx..xxx......xxx..xxx..........",
-]
 
 
 def make_creature(name, rows, step_split=None):
@@ -233,85 +164,6 @@ def make_creature(name, rows, step_split=None):
 
 
 # ---------------------------------------------------------------- forest tiles
-
-def noise_tile(base, specks, seed, size=16, bottom_shadow=None):
-    rnd = random.Random(seed)
-    img = Image.new("RGBA", (size, size), hexc(base))
-    px = img.load()
-    for color, count in specks:
-        for _ in range(count):
-            x, y = rnd.randrange(size), rnd.randrange(size)
-            px[x, y] = hexc(color)
-    if bottom_shadow:
-        for x in range(size):
-            px[x, size - 1] = hexc(bottom_shadow)
-    return img
-
-
-def grass_tufts(img, seed, color):
-    rnd = random.Random(seed)
-    px = img.load()
-    for _ in range(3):
-        x, y = rnd.randrange(1, 15), rnd.randrange(3, 15)
-        px[x, y] = hexc(color)
-        px[x, y - 1] = hexc(color)
-        if x + 1 < 16:
-            px[x + 1, y] = hexc(color)
-    return img
-
-
-def make_tiles():
-    tiles = []
-    for i in range(3):  # dark grass
-        t = noise_tile("1b2a1e", [("213425", 30), ("152118", 20), ("2b3f2a", 6)], 10 + i)
-        tiles.append(grass_tufts(t, 20 + i, "2f4a2c"))
-    for i in range(2):  # dirt path
-        tiles.append(noise_tile("2e261e", [("3a3026", 26), ("241d17", 18), ("4a3c2c", 4)], 30 + i))
-    # dense forest (impassable): dark leaves
-    leaf = noise_tile("0f1a12", [("16251a", 50), ("0a120c", 30), ("1f3322", 12)], 40)
-    tiles.append(leaf)
-    leaf2 = noise_tile("0f1a12", [("16251a", 50), ("0a120c", 30), ("1f3322", 12)], 41)
-    tiles.append(leaf2)
-    out = Image.new("RGBA", (16 * len(tiles), 16))
-    for i, t in enumerate(tiles):
-        out.paste(t, (i * 16, 0))
-    out.save(os.path.join(OUT, "forest_tiles.png"))
-
-
-def make_tree(name, seed, w=32, h=48, trunk_h=14, palette=None):
-    rnd = random.Random(seed)
-    pal = palette or ["10241a", "18331f", "224a2a", "2f6034"]
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    px = img.load()
-    # trunk
-    tx = w // 2
-    for y in range(h - trunk_h, h - 1):
-        for x in range(tx - 3, tx + 3):
-            px[x, y] = hexc("3a2a1e" if x < tx else "4d3826")
-    for x in range(tx - 5, tx + 5):  # roots
-        px[x, h - 2] = hexc("3a2a1e")
-    # canopy: overlapping blobs, darker at the bottom
-    blobs = [(tx, h - trunk_h - 12, 12)]
-    for _ in range(6):
-        blobs.append((tx + rnd.randint(-8, 8), h - trunk_h - 12 + rnd.randint(-10, 6), rnd.randint(6, 9)))
-    for (bx, by, r) in blobs:
-        for y in range(max(0, by - r), min(h, by + r)):
-            for x in range(max(0, bx - r), min(w, bx + r)):
-                d = ((x - bx) ** 2 + (y - by) ** 2) ** 0.5
-                if d <= r - rnd.random() * 1.5:
-                    shade = 1 + (1 if (y - by) < -r * 0.3 and (x - bx) < 0 else 0)
-                    shade = shade + (1 if d < r * 0.4 and y < by else 0)
-                    if y > by + r * 0.5:
-                        shade = 0
-                    px[x, y] = hexc(pal[min(shade, 3)])
-    # a few highlight leaves
-    for _ in range(25):
-        x, y = rnd.randrange(w), rnd.randrange(h - trunk_h)
-        if px[x, y][3] and px[x, y] != hexc(pal[0]):
-            px[x, y] = hexc(pal[3])
-    add_outline(img)
-    img.save(os.path.join(OUT, name + ".png"))
-
 
 def make_props():
     props = {
@@ -368,13 +220,6 @@ def make_props():
             ".mm.tt.mm.",
             "mDmmmmmmDm",
         ],
-        "barb": [
-            "..V...",
-            ".VvV..",
-            "VvVvVV",
-            ".VvV..",
-            "..V...",
-        ],
         "potion": [
             "..PP..",
             "..BB..",
@@ -424,16 +269,14 @@ def make_props():
 
 
 def main():
+    import env_art
     os.makedirs(OUT, exist_ok=True)
     make_hero()
-    make_creature("hollow", HOLLOW)
-    make_creature("spitter", SPITTER)
-    make_creature("boar", BOAR)
-    make_creature("stag", STAG)
-    make_tiles()
-    make_tree("tree_a", 1)
-    make_tree("tree_b", 2, palette=["0e2218", "153023", "1f4630", "2c5d3c"])
-    make_tree("tree_c", 3, w=28, h=44, trunk_h=12, palette=["14251a", "1d3522", "2a4a2a", "3b6634"])
+    make_creature("acolyte", CG.ACOLYTE)
+    make_creature("mage", CG.MAGE)
+    make_creature("hulk", CG.HULK)
+    make_creature("archmage", CG.ARCHMAGE)
+    env_art.make_all(OUT)
     make_props()
     print("art written to", os.path.abspath(OUT))
 

@@ -8,25 +8,28 @@ extends CharacterBody2D
 signal killed(enemy)
 
 const KINDS := {
-	"hollow": {
-		"name": "Hollow", "behaviour": "chaser", "sprite": "hollow",
-		"hp": 30, "speed": 54.0, "damage": 10, "range": 20.0,
-		"windup": 0.5, "recover": 0.7, "radius": 5.0,
+	# A zombie apprentice that shambles at you and claws.
+	"acolyte": {
+		"name": "Rotting Acolyte", "behaviour": "chaser", "sprite": "acolyte",
+		"hp": 30, "speed": 52.0, "damage": 10, "range": 22.0,
+		"windup": 0.5, "recover": 0.7, "radius": 6.0,
 	},
-	"spitter": {
-		"name": "Thornspitter", "behaviour": "shooter", "sprite": "spitter",
-		"hp": 22, "speed": 42.0, "damage": 9, "range": 115.0,
-		"windup": 0.65, "recover": 1.5, "shot_speed": 115.0, "radius": 5.0,
+	# A dead wizard that keeps its distance and throws green skull bolts.
+	"mage": {
+		"name": "Grave Mage", "behaviour": "shooter", "sprite": "mage",
+		"hp": 24, "speed": 40.0, "damage": 9, "range": 120.0,
+		"windup": 0.7, "recover": 1.5, "shot_speed": 115.0, "radius": 6.0,
 	},
-	"boar": {
-		"name": "Bramble Boar", "behaviour": "charger", "sprite": "boar",
-		"hp": 60, "speed": 34.0, "damage": 18, "range": 140.0,
-		"windup": 0.8, "recover": 1.1, "charge_speed": 240.0, "charge_time": 0.55,
-		"radius": 8.0, "heavy": true,
+	# A bloated zombie with a chained spellbook that charges in a line.
+	"hulk": {
+		"name": "Plague Hulk", "behaviour": "charger", "sprite": "hulk",
+		"hp": 65, "speed": 32.0, "damage": 18, "range": 140.0,
+		"windup": 0.85, "recover": 1.1, "charge_speed": 235.0, "charge_time": 0.55,
+		"radius": 9.0, "heavy": true,
 	},
 }
 
-var kind := "hollow"
+var kind := "acolyte"
 var data: Dictionary
 var hp := 1
 var max_hp := 1
@@ -120,7 +123,7 @@ func _physics_process(delta: float) -> void:
 			# Shake a little while winding up.
 			sprite.position = Vector2(randf_range(-0.7, 0.7), 0)
 			if data.behaviour == "shooter" and hero:
-				lock_dir = to_hero.normalized()  # archers track until they let go
+				lock_dir = to_hero.normalized()  # mages keep aiming until they let go
 			if state_time <= 0.0:
 				sprite.position = Vector2.ZERO
 				_release_attack(hero)
@@ -264,8 +267,8 @@ func draw_telegraph(ci: Node2D) -> void:
 	var pos := global_position
 	# Glowing eyes in the dark, so the player can always see what is coming.
 	if state != "spawn" and not Game.is_lit(pos):
-		var eye_y: float = -sprite.texture.get_height() * 0.55 + 4.0
-		var c := Color(1.0, 0.25, 0.25, 0.9)
+		var eye_y: float = -sprite.texture.get_height() * 0.62 + 4.0
+		var c := Color(0.55, 1.0, 0.35, 0.9)
 		ci.draw_rect(Rect2(pos + Vector2(-2, eye_y), Vector2(1, 1)), c)
 		ci.draw_rect(Rect2(pos + Vector2(1, eye_y), Vector2(1, 1)), c)
 	if state == "sleep" and int(Time.get_ticks_msec() / 600) % 3 == 0:
