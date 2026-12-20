@@ -1,0 +1,10 @@
+# Godot files that are rebuilt automatically
+.godot/
+*.import.tmp
+/build/
+/android/
+*.keystore
+export_credentials.cfg
+
+# The shared test-build key is allowed (see ci/README.md)
+!ci/debug.keystore
