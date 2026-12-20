@@ -68,7 +68,7 @@ func is_lit(point: Vector2) -> bool:
 	for h in living_heroes():
 		if point.distance_to(h.global_position) <= h.light_radius() * 0.8:
 			return true
-	for b in get_tree().get_nodes_in_group("braziers"):
+	for b in get_tree().get_nodes_in_group("campfires"):
 		if b.lit and point.distance_to(b.global_position) <= b.LIGHT_RADIUS * 0.8:
 			return true
 	return false

@@ -9,11 +9,7 @@ func _ready() -> void:
 	add_to_group("pickups")
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	if kind == "potion":
-		s.texture = Art.tex("potion")
-	else:
-		s.texture = Art.tex("brazier_lit")
-		s.scale = Vector2(0.5, 0.5)
+	s.texture = Art.tex("potion" if kind == "potion" else "oil")
 	add_child(s)
 
 

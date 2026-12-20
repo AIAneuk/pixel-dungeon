@@ -1,19 +1,37 @@
 extends Node2D
-## Main: builds one arena and runs the waves.
+## Main: runs one expedition through the Gloomwood.
 ##
-## First playable build: one room, the Warden, three enemy types, the
-## lantern light twist, and waves that get harder until you fall.
+## The hero walks through a set of dark forest levels, one per wave of
+## monsters. Clear a level's monsters and its waystone wakes; touch it to
+## move on. The last level holds the boss. Dying sends you back to the
+## start with nothing, so play carefully.
 
-const DARKNESS := Color(0.17, 0.15, 0.22)
+const DARKNESS := Color(0.12, 0.16, 0.19)
+
+## The level set. The last one is always the boss.
+const LEVELS := [
+	{"name": "Gloomwood Edge", "pool": ["hollow"], "per_clearing": 2},
+	{"name": "Spitting Thicket", "pool": ["hollow", "spitter"], "per_clearing": 3},
+	{"name": "Boar Country", "pool": ["hollow", "spitter", "boar"], "per_clearing": 3},
+	{"name": "The Deep Dark", "pool": ["hollow", "spitter", "boar"], "per_clearing": 4},
+	{"name": "Heart of the Rotwood", "boss": true},
+]
 
 var world: Node2D
-var room: Node2D
+var level: Node2D
 var hero: Hero
 var hud: Control
 var touch: Node2D
-var wave := 0
-var waves_cleared := 0
-var between_waves := false
+var cam: Camera2D
+var glows: Node2D
+var waystone: Node
+var level_index := 0
+var run_time := 0.0
+var finished := false
+var _changing := false
+
+## Set before the scene starts to begin on a later level (used by tests).
+static var start_level := 0
 
 
 func _ready() -> void:
@@ -24,37 +42,25 @@ func _ready() -> void:
 	dark.color = DARKNESS
 	add_child(dark)
 
-	room = preload("res://scripts/room.gd").new()
-	add_child(room)
-	room.build(Game.rng.randi() % room.LAYOUTS.size())
-
-	world = Node2D.new()
-	world.y_sort_enabled = true
-	add_child(world)
-
 	# Overlay: drawn above the darkness so warnings are always visible.
 	var overlay_layer := CanvasLayer.new()
 	overlay_layer.layer = 1
 	overlay_layer.follow_viewport_enabled = true
 	add_child(overlay_layer)
+	glows = preload("res://scripts/glows.gd").new()
+	overlay_layer.add_child(glows)
 	var overlay := Node2D.new()
 	overlay_layer.add_child(overlay)
 	Game.overlay = overlay
-
-	for p in room.brazier_points:
-		var b := preload("res://scripts/brazier.gd").new()
-		b.position = p
-		world.add_child(b)
+	var pointer := preload("res://scripts/exit_pointer.gd").new()
+	pointer.main = self
+	overlay_layer.add_child(pointer)
 
 	hero = Hero.new()
-	hero.position = room.hero_start
-	world.add_child(hero)
 	Game.heroes.append(hero)
 	hero.died.connect(_on_hero_died)
 
-	var cam := preload("res://scripts/game_camera.gd").new()
-	cam.position = hero.position
-	cam.arena = Rect2(Vector2.ZERO, room.size_px())
+	cam = preload("res://scripts/game_camera.gd").new()
 	add_child(cam)
 	cam.make_current()
 	Game.camera = cam
@@ -75,11 +81,106 @@ func _ready() -> void:
 	controller.touch = touch
 	add_child(controller)
 
-	if DisplayServer.is_touchscreen_available():
-		hud.show_message("Survive the crypt", 2.5)
-	else:
+	level_index = start_level
+	_load_level(level_index)
+	if not DisplayServer.is_touchscreen_available():
 		hud.show_message("WASD move  J attack  K roll  L bash  Q potion", 6.0)
-	_start_next_wave(2.5)
+
+
+func _load_level(index: int) -> void:
+	var info: Dictionary = LEVELS[index]
+	var boss_level: bool = info.get("boss", false)
+	if is_instance_valid(world):
+		# Keep the hero; throw away everything else from the old level.
+		world.remove_child(hero)
+		world.queue_free()
+		level.queue_free()
+	for n in Game.overlay.get_children():
+		n.queue_free()
+
+	level = preload("res://scripts/level.gd").new()
+	add_child(level)
+	move_child(level, 1)
+	level.build(Game.run_seed * 31 + index * 977, boss_level)
+
+	world = Node2D.new()
+	world.y_sort_enabled = true
+	add_child(world)
+	move_child(world, 2)
+
+	for d in level.decor:
+		var kind: String = d[0]
+		var pos: Vector2 = d[1]
+		match kind:
+			"tree":
+				var t := Sprite2D.new()
+				t.set_script(preload("res://scripts/tree.gd"))
+				t.texture = Art.tex(["tree_a", "tree_b", "tree_c"][level.rng.randi() % 3])
+				t.position = pos
+				t.flip_h = level.rng.randf() < 0.5
+				world.add_child(t)
+			"rock", "stump":
+				var body := StaticBody2D.new()
+				body.collision_layer = Game.LAYER_WALLS
+				var shape := CollisionShape2D.new()
+				var c := CircleShape2D.new()
+				c.radius = 5.0
+				shape.shape = c
+				body.add_child(shape)
+				var s := Sprite2D.new()
+				s.texture = Art.tex(kind)
+				s.offset = Vector2(0, -2)
+				body.add_child(s)
+				body.position = pos
+				world.add_child(body)
+			_:
+				var s := Sprite2D.new()
+				s.texture = Art.tex(kind)
+				s.position = pos
+				s.offset = Vector2(0, -s.texture.get_height() / 2.0 + 2.0)
+				world.add_child(s)
+
+	for p in level.campfire_points:
+		var f := preload("res://scripts/campfire.gd").new()
+		f.position = p
+		world.add_child(f)
+
+	waystone = preload("res://scripts/waystone.gd").new()
+	waystone.position = level.exit_point
+	waystone.reached.connect(_on_waystone_reached)
+	if not boss_level:
+		world.add_child(waystone)
+
+	hero.position = level.hero_start
+	world.add_child(hero)
+	hero.refill_light(40.0)
+	cam.arena = Rect2(Vector2.ZERO, level.size_px())
+	cam.global_position = hero.position
+	cam.reset_smoothing()
+
+	glows.setup(level.glow_points, Rect2(Vector2.ZERO, level.size_px()), 28, level.rng)
+
+	if boss_level:
+		var b := Boss.new()
+		b.setup("stag")
+		b.position = level.clearings[0]
+		b.killed.connect(_on_boss_killed)
+		world.add_child(b)
+		hud.boss = b
+	else:
+		hud.boss = null
+		Game.enemy_health_mult = 1.0 + 0.08 * index
+		for c in level.clearings:
+			for i in info.per_clearing:
+				var e := Enemy.new()
+				e.setup(info.pool[level.rng.randi() % info.pool.size()])
+				e.starts_asleep = true
+				e.position = c + Vector2(level.rng.randf_range(-40, 40), level.rng.randf_range(-24, 24))
+				e.killed.connect(_on_enemy_killed)
+				world.add_child(e)
+
+	hud.level_text = "Level %d/%d  %s" % [index + 1, LEVELS.size(), info.name]
+	hud.show_message(info.name, 2.5)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -88,59 +189,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toggle_pause()
 
 
-func _physics_process(_delta: float) -> void:
-	if between_waves or hero.dead:
+func _physics_process(delta: float) -> void:
+	if hero.dead or finished:
 		return
-	if wave > 0 and Game.enemies().is_empty() and _alive_spawns() == 0:
-		waves_cleared = wave
-		hud.show_message("Wave %d cleared" % wave, 2.0)
-		for b in get_tree().get_nodes_in_group("braziers"):
-			b.rearm()
-		_start_next_wave(3.0)
+	run_time += delta
+	var left := Game.enemies().size()
+	hud.enemies_left = left
+	if left == 0 and is_instance_valid(waystone) and waystone.is_inside_tree() and not waystone.awake:
+		waystone.wake()
+		hud.show_message("The waystone wakes", 2.0)
 
 
-func _alive_spawns() -> int:
-	var n := 0
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.dead:
-			n += 1
-	return n
+func objective() -> Variant:
+	## Where the little arrow points: the waystone once it is awake.
+	if is_instance_valid(waystone) and waystone.is_inside_tree() and waystone.awake and not waystone.done:
+		return waystone.global_position
+	return null
 
 
-func _start_next_wave(delay: float) -> void:
-	between_waves = true
-	await get_tree().create_timer(delay, false).timeout
-	if hero.dead:
+func _on_waystone_reached() -> void:
+	if _changing:
 		return
-	wave += 1
-	hud.wave = wave
-	Game.enemy_health_mult = 1.0 + 0.1 * floorf((wave - 1) / 3.0)
-	var pool := ["skeleton"]
-	if wave >= 2:
-		pool.append("archer")
-	if wave >= 3:
-		pool.append("brute")
-	var count := 2 + wave
-	var points: Array = room.spawn_points.filter(
-		func(p): return p.distance_to(hero.global_position) > 100.0)
-	if points.is_empty():
-		points = room.spawn_points
-	for i in count:
-		var kind: String = pool[Game.rng.randi() % pool.size()]
-		# Make sure each new enemy type shows up the wave it is introduced.
-		if i == 0 and wave == 2:
-			kind = "archer"
-		if i == 0 and wave == 3:
-			kind = "brute"
-		var e := Enemy.new()
-		e.setup(kind)
-		var p: Vector2 = points[Game.rng.randi() % points.size()]
-		e.position = p + Vector2(Game.rng.randf_range(-10, 10), Game.rng.randf_range(-10, 10))
-		e.killed.connect(_on_enemy_killed)
-		world.add_child(e)
-	if wave > 1:
-		hud.show_message("Wave %d" % wave, 1.5)
-	between_waves = false
+	_changing = true
+	hud.fade_through(func():
+		level_index += 1
+		_load_level(level_index)
+		_changing = false)
 
 
 func _on_enemy_killed(e: Node2D) -> void:
@@ -157,12 +231,21 @@ func _on_enemy_killed(e: Node2D) -> void:
 		world.add_child.call_deferred(p)
 
 
+func _on_boss_killed(_b: Node) -> void:
+	finished = true
+	Game.shake(8.0)
+	hud.show_message("The Rotwood Stag falls", 3.0)
+	await get_tree().create_timer(2.5).timeout
+	hud.show_victory(Game.run_seed, run_time / 60.0)
+
+
 func _on_hero_died(_h: Node) -> void:
 	Game.shake(6.0)
 	await get_tree().create_timer(1.2).timeout
-	hud.show_death(waves_cleared, Game.run_seed)
+	hud.show_death(LEVELS[level_index].name, Game.run_seed)
 
 
 func _restart() -> void:
 	get_tree().paused = false
+	start_level = 0
 	get_tree().reload_current_scene()

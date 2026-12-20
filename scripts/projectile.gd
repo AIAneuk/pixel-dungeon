@@ -1,5 +1,5 @@
 extends Area2D
-## A slow bone bolt fired by archers. Easy to see, easy to dodge.
+## A slow thorn barb spat by Thornspitters. Easy to see, easy to dodge.
 
 var direction := Vector2.RIGHT
 var speed := 110.0
@@ -16,13 +16,14 @@ func _ready() -> void:
 	shape.shape = c
 	add_child(shape)
 	var s := Sprite2D.new()
-	s.texture = Art.tex("bolt")
+	s.texture = Art.tex("barb")
+	s.rotation = direction.angle()
 	add_child(s)
 	# A small red glow so bolts can be seen in the dark.
 	var glow := PointLight2D.new()
 	glow.texture = Art.light_texture()
 	glow.texture_scale = 0.12
-	glow.color = Color(1.0, 0.3, 0.3)
+	glow.color = Color(0.7, 1.0, 0.4)
 	glow.energy = 0.9
 	add_child(glow)
 	body_entered.connect(_on_body_entered)

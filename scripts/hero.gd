@@ -12,7 +12,7 @@ signal health_changed(hero)
 const MAX_HP := 100
 const SPEED := 88.0
 const ATTACK_DAMAGE := 12.0
-const ATTACK_RANGE := 30.0
+const ATTACK_RANGE := 34.0
 const ATTACK_ARC_DEG := 130.0
 const ATTACK_INTERVAL := 0.38
 const AUTO_AIM_RANGE := 150.0
@@ -58,21 +58,18 @@ func _ready() -> void:
 
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 5.0
+	circle.radius = 6.0
 	shape.shape = circle
-	shape.position = Vector2(0, 4)
 	add_child(shape)
 
-	sprite = Sprite2D.new()
-	sprite.texture = Art.tex("warden")
-	sprite.offset = Vector2(0, -2)
-	sprite.material = Art.flash_material()
+	sprite = Art.sprite("hero")
 	add_child(sprite)
 
 	lantern = PointLight2D.new()
 	lantern.texture = Art.light_texture()
 	lantern.color = Color(1.0, 0.86, 0.6)
 	lantern.energy = 1.15
+	lantern.position = Vector2(0, -8)
 	add_child(lantern)
 	_update_light_visual()
 
@@ -147,7 +144,18 @@ func _physics_process(delta: float) -> void:
 	if state == "dodge":
 		sprite.modulate.a = 0.6
 	(sprite.material as ShaderMaterial).set_shader_parameter("flash", flash)
+	_animate(delta)
 	queue_redraw()
+
+
+var _anim_time := 0.0
+
+func _animate(delta: float) -> void:
+	_anim_time += delta
+	if velocity.length() > 10.0 and state == "move":
+		sprite.frame = 2 + int(_anim_time * 9.0) % 4  # walking
+	elif state == "move":
+		sprite.frame = int(_anim_time * 1.6) % 2  # breathing
 
 
 func _nearest_enemy(max_range: float) -> Node2D:
@@ -246,11 +254,15 @@ func _die() -> void:
 
 func _draw() -> void:
 	# Little shadow under the feet.
-	draw_circle(Vector2(0, 7), 5.0, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, 8.0, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2.ZERO)
 	# Sword swing arc.
 	if swing_time > 0.0:
 		var a := aim.angle()
 		var half := deg_to_rad(ATTACK_ARC_DEG * 0.5)
 		var r := ATTACK_RANGE
+		draw_set_transform(Vector2(0, -8))
 		draw_arc(Vector2.ZERO, r - 4.0, a - half, a + half, 14, Color(1, 1, 0.9, 0.85), 3.0)
 		draw_arc(Vector2.ZERO, r - 9.0, a - half * 0.8, a + half * 0.8, 10, Color(1, 1, 1, 0.4), 2.0)
+		draw_set_transform(Vector2.ZERO)
