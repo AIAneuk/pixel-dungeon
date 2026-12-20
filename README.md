@@ -7,6 +7,8 @@ easier to hurt inside it.
 **Where we are:** playable prototype. The Warden walks through four dark
 forest levels full of zombie wizards, then fights Archmage Mossrot.
 
+![A forest level](docs/screenshots/forest-level.png)
+
 - [How to try the game](docs/HOW_TO_PLAY.md) on an Android phone or a Windows PC
 - [Art packs to consider](docs/ART_PACKS.md)
 - Design doc: https://claude.ai/artifact/Udcq3AA8S6Q14tL49pnrYU
