@@ -242,6 +242,7 @@ func take_hit(amount: int, from: Vector2, knockback: float, bonus: bool) -> void
 	var kb := knockback * (0.4 if data.get("heavy", false) else 1.0)
 	knock = (global_position - from).normalized() * kb
 	Game.damage_number(global_position, amount, Color("ffe08a") if bonus else Color("ffffff"))
+	Game.burst(global_position + Vector2(0, -10), Color(0.55, 1.0, 0.35, 0.9), 7, 70.0)
 	if hp <= 0:
 		_die()
 
@@ -254,6 +255,9 @@ func _die() -> void:
 	if is_instance_valid(telegraph):
 		telegraph.queue_free()
 	killed.emit(self)
+	# A puff of grave smoke and green motes as the magic leaves the body.
+	Game.burst(global_position + Vector2(0, -8), Color(0.45, 0.3, 0.6, 0.7), 16, 40.0, 0.9, 220.0, 3.0)
+	Game.burst(global_position + Vector2(0, -8), Color(0.6, 1.0, 0.4, 0.9), 10, 50.0, 0.8, 200.0, 1.0)
 	var t := create_tween()
 	t.tween_property(sprite, "modulate", Color(1, 0.3, 0.3, 0.0), 0.35)
 	t.parallel().tween_property(sprite, "scale", Vector2(1.3, 0.4), 0.35)

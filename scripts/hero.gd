@@ -192,6 +192,7 @@ func _start_dodge(dir: Vector2) -> void:
 	dash_dir = dir
 	dodge_cd = DODGE_COOLDOWN
 	invuln = DODGE_INVULN
+	Game.burst(global_position, Color(0.55, 0.5, 0.42, 0.6), 8, 30.0, 0.4, 120.0, 2.0)
 
 
 func _start_bash() -> void:
@@ -211,6 +212,7 @@ func _bash_hit() -> void:
 			hit_any = true
 	Game.shake(3.5 if hit_any else 1.0)
 	swing_time = 0.18
+	Game.burst(global_position + aim * 14.0, Color(1.0, 0.9, 0.6, 0.9), 12, 90.0, 0.35)
 
 
 func _drink_potion() -> void:
@@ -235,6 +237,7 @@ func take_hit(amount: int, from: Vector2) -> void:
 	flash = 1.0
 	knock = (global_position - from).normalized() * 140.0
 	Game.damage_number(global_position, amount, Color("ff5a6a"))
+	Game.burst(global_position + Vector2(0, -10), Color(1.0, 0.3, 0.35, 0.9), 8, 70.0)
 	Game.shake(4.0)
 	health_changed.emit(self)
 	if hp <= 0:
