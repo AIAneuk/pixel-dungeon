@@ -1,0 +1,117 @@
+# Builds Lanternfall automatically every time code changes.
+# Produces an Android app (.apk) and a Windows game (.exe) you can download.
+name: Build game
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_STATUS: "stable"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv Godot_v*_linux.x86_64 godot
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Cache export templates
+        id: templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-${{ env.GODOT_VERSION }}-${{ env.GODOT_STATUS }}
+
+      - name: Download export templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates
+          cd ~/.local/share/godot/export_templates
+          curl -sSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          unzip -q templates.tpz
+          mv templates "${GODOT_VERSION}.${GODOT_STATUS}"
+          rm templates.tpz
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Tell Godot where Android tools are
+        run: |
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres "editor_settings-${GODOT_VERSION}.tres"; do
+            cat > ~/.config/godot/$f <<EOS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOS
+          done
+
+      - name: Import project
+        run: godot --headless --import || true
+
+      - name: Smoke test (a bot plays for 90 seconds)
+        run: |
+          godot --headless --fixed-fps 60 res://tests/smoke_test.tscn 2>&1 | tee smoke.log
+          grep -q "SMOKE PASS" smoke.log
+          if grep -q "SCRIPT ERROR" smoke.log; then echo "Script errors found"; exit 1; fi
+
+      - name: Build Android app
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/ci/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          mkdir -p build/android
+          godot --headless --export-debug "Android" build/android/Lanternfall.apk
+          ls -la build/android
+          test -f build/android/Lanternfall.apk
+
+      - name: Build Windows game
+        run: |
+          mkdir -p build/windows
+          godot --headless --export-release "Windows" build/windows/Lanternfall.exe
+          ls -la build/windows
+          test -f build/windows/Lanternfall.exe
+          cd build/windows && zip -q ../Lanternfall-Windows.zip *
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lanternfall-Android
+          path: build/android/Lanternfall.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lanternfall-Windows
+          path: build/Lanternfall-Windows.zip
+
+      # Every change that lands on main is published as the "Latest test build"
+      # on the Releases page, so it can be downloaded straight to a phone.
+      - name: Publish latest test build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/android/Lanternfall.apk build/Lanternfall.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/Lanternfall.apk build/Lanternfall-Windows.zip \
+            --title "Latest test build" --prerelease --target "${{ github.sha }}" \
+            --notes "Automatic test build from the newest approved change. Android: download Lanternfall.apk on your phone and open it. Windows: download the zip, unzip it, and run Lanternfall.exe."
