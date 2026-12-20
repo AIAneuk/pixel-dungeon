@@ -81,7 +81,10 @@ func deal_damage_to_enemy(enemy: Node, amount: float, from: Vector2, knockback :
 	var final := amount
 	var crit := false
 	if is_lit(enemy.global_position):
-		final *= 1.0 + LIGHT_DAMAGE_BONUS
+		var mult := 1.0
+		for h in living_heroes():
+			mult = maxf(mult, h.light_bonus_mult)
+		final *= 1.0 + LIGHT_DAMAGE_BONUS * mult
 		crit = true
 	enemy.take_hit(roundi(final), from, knockback, crit)
 
@@ -90,6 +93,34 @@ func deal_damage_to_hero(hero: Node, amount: float, from: Vector2) -> void:
 	if not is_instance_valid(hero) or hero.dead:
 		return
 	hero.take_hit(roundi(amount * enemy_damage_mult), from)
+
+
+# --- Saving -------------------------------------------------------------
+# The run is saved every time the hero reaches a new level, so a phone call
+# or a flat battery never costs progress. Dying deletes the save.
+
+const SAVE_PATH := "user://run_save.json"
+
+
+func save_run(data: Dictionary) -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
+
+
+func load_run() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return {}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not f:
+		return {}
+	var parsed = JSON.parse_string(f.get_as_text())
+	return parsed if parsed is Dictionary else {}
+
+
+func clear_run() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
 
 func shake(strength: float) -> void:

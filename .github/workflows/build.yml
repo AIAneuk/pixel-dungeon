@@ -70,8 +70,9 @@ jobs:
       - name: Smoke test (a bot plays through the levels and fights the boss)
         run: |
           godot --headless --fixed-fps 60 --quit-after 12000 res://tests/smoke_test.tscn 2>&1 | tee smoke.log
+          SMOKE_RESUME=1 godot --headless --fixed-fps 60 --quit-after 600 res://tests/smoke_test.tscn 2>&1 | tee -a smoke.log
           SMOKE_BOSS=1 godot --headless --fixed-fps 60 --quit-after 8000 res://tests/smoke_test.tscn 2>&1 | tee -a smoke.log
-          test "$(grep -c "SMOKE PASS" smoke.log)" -eq 2
+          test "$(grep -c "SMOKE PASS" smoke.log)" -eq 3
           if grep -q "SCRIPT ERROR" smoke.log; then echo "Script errors found"; exit 1; fi
 
       - name: Build Android app

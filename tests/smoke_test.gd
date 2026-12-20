@@ -13,10 +13,16 @@ var boss_mode := false
 var limit_frames := 60 * 150
 var best_level := 0
 var boss_start_hp := 0
+var _shrine_frames := 0
+var resume_mode := false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keep testing while a shrine pauses the game
 	boss_mode = OS.get_environment("SMOKE_BOSS") == "1"
+	resume_mode = OS.get_environment("SMOKE_RESUME") == "1"
+	if not resume_mode:
+		Game.clear_run()  # always start a fresh run
 	MainScript.start_level = MainScript.LEVELS.size() - 1 if boss_mode else 0
 	if boss_mode:
 		limit_frames = 60 * 90
@@ -26,6 +32,13 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	frames += 1
+	if resume_mode:
+		# A saved run must carry on from the level it reached, with its relics.
+		var ok: bool = main.level_index >= 1 and main.hero.relics.size() >= 1
+		print("SMOKE: mode=resume level=%d relics=%s" % [main.level_index, main.hero.relics])
+		print("SMOKE PASS" if ok else "SMOKE FAIL")
+		get_tree().quit(0 if ok else 1)
+		return
 	if frames == 2:
 		# Take control away from the touch screen so the bot can play.
 		for c in main.get_children():
@@ -35,6 +48,14 @@ func _physics_process(_delta: float) -> void:
 		main.hero.hp = 100000
 	if frames > 2 and is_instance_valid(main.hero) and not main.hero.dead:
 		_bot(main.hero)
+	if main.hud.choosing:
+		_shrine_frames += 1
+		if _shrine_frames < 30:
+			if _shrine_frames == 20 and OS.get_environment("SCREENSHOT_DIR") != "":
+				get_viewport().get_texture().get_image().save_png(OS.get_environment("SCREENSHOT_DIR") + "/shrine.png")
+			return
+		_shrine_frames = 0
+		main.hud.pick(frames % 3)  # the bot takes a relic at each shrine
 	best_level = maxi(best_level, main.level_index)
 	_maybe_screenshot()
 

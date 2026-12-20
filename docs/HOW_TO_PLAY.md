@@ -64,7 +64,13 @@ little gold arrow points the way. Touch it to go to the next level.
 | 4. The Deep Dark | Everything, in bigger groups |
 | 5. Mossrot's Sanctum | **Archmage Mossrot**, the boss |
 
-If you die, you lose everything and start again at level 1.
+Between levels a **mossy shrine** offers three relics; pick one. Relics
+stack, so your choices shape how you play (stronger sword, faster rolls, a
+slower-burning lantern, healing on kills, and more).
+
+The game **saves every time you reach a new level**. If you close the app
+or get a phone call, you carry on from that level with your relics. If you
+die, you lose everything, the save is wiped, and you start again at level 1.
 
 ## The enemies
 

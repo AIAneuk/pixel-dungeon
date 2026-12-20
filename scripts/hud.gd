@@ -2,6 +2,7 @@ extends Control
 ## HUD: health, lantern light, level, boss health, pause, death and victory.
 
 signal restart_requested
+signal relic_chosen(id: String)
 
 const DEATH_LINES := [
 	"The dark keeps what it takes. Including your boots.",
@@ -35,7 +36,7 @@ var _death_label: Label
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -72,7 +73,7 @@ func _ready() -> void:
 
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 	move_child(_fade, 0)
@@ -80,6 +81,53 @@ func _ready() -> void:
 
 var _victory_panel: PanelContainer
 var _victory_label: Label
+var _shrine_panel: PanelContainer
+var _shrine_choices: Array = []
+var choosing := false
+
+
+## The shrine between levels: pick one of three relics. The game waits.
+func show_shrine(choices: Array) -> void:
+	_shrine_choices = choices
+	choosing = true
+	get_tree().paused = true
+	if is_instance_valid(_shrine_panel):
+		_shrine_panel.get_parent().queue_free()
+	_shrine_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.08, 0.07, 0.94)
+	style.border_color = Color("8cff5a")
+	style.set_border_width_all(1)
+	style.set_content_margin_all(10)
+	_shrine_panel.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_shrine_panel.add_child(box)
+	var title := Label.new()
+	title.text = "A mossy shrine offers a relic. Choose one."
+	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_color_override("font_color", Color("b8f59a"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	for i in choices.size():
+		var info: Dictionary = Relics.ALL[choices[i]]
+		var btn := Button.new()
+		btn.text = "%s\n%s" % [info.name, info.text]
+		btn.add_theme_font_size_override("font_size", 9)
+		btn.custom_minimum_size = Vector2(280, 34)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.pressed.connect(pick.bind(i))
+		box.add_child(btn)
+	_centered(_shrine_panel)
+
+
+func pick(index: int) -> void:
+	if not choosing:
+		return
+	choosing = false
+	get_tree().paused = false
+	_shrine_panel.get_parent().queue_free()
+	relic_chosen.emit(_shrine_choices[index])
 
 
 ## Fades the screen to black, runs `middle`, then fades back in.
@@ -106,9 +154,6 @@ func _make_panel(title: String, buttons: Array) -> PanelContainer:
 	style.set_border_width_all(1)
 	style.set_content_margin_all(12)
 	panel.add_theme_stylebox_override("panel", style)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -127,12 +172,23 @@ func _make_panel(title: String, buttons: Array) -> PanelContainer:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(b[1])
 		box.add_child(btn)
-	add_child(panel)
+	_centered(panel)
 	return panel
 
 
+## Puts a panel in the middle of the screen, whatever the screen's shape.
+func _centered(panel: Control) -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(panel)
+	add_child(center)
+	# Hide the wrapper together with the panel.
+	panel.visibility_changed.connect(func(): center.visible = panel.visible)
+
+
 func toggle_pause() -> void:
-	if _death_panel.visible or _victory_panel.visible:
+	if _death_panel.visible or _victory_panel.visible or choosing:
 		return
 	get_tree().paused = not get_tree().paused
 	_pause_panel.visible = get_tree().paused
@@ -168,13 +224,18 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	# Health bar
-	_bar(Vector2(8, 8), Vector2(90, 7), float(hero.hp) / hero.MAX_HP, Color("e0465a"), "HP")
+	_bar(Vector2(8, 8), Vector2(90, 7), float(hero.hp) / hero.max_hp, Color("e0465a"), "HP")
 	# Light bar
 	_bar(Vector2(8, 20), Vector2(90, 7), hero.light / Game.LIGHT_MAX, Color("ffcf5a"), "LIGHT")
 	draw_string(font, Vector2(8, 42), level_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.8))
 	var left_text := "Monsters left: %d" % enemies_left if enemies_left > 0 else "Find the waystone >"
 	if not is_instance_valid(boss):
 		draw_string(font, Vector2(8, 54), left_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 1, 1, 0.55))
+	if hero.relics.size() > 0:
+		var names := []
+		for r in hero.relics:
+			names.append(Relics.ALL[r].name)
+		draw_string(font, Vector2(8, 78), "Relics: " + ", ".join(names), HORIZONTAL_ALIGNMENT_LEFT, 300, 7, Color(0.7, 1.0, 0.55, 0.6))
 	if hero.light <= 20.0 and int(Time.get_ticks_msec() / 400) % 2 == 0:
 		draw_string(font, Vector2(8, 66), "find a campfire!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("ffcf5a"))
 	# Boss health bar

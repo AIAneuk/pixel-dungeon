@@ -9,7 +9,7 @@ signal died(hero)
 signal health_changed(hero)
 
 # --- Warden stats ---
-const MAX_HP := 100
+const BASE_MAX_HP := 100
 const SPEED := 88.0
 const ATTACK_DAMAGE := 12.0
 const ATTACK_RANGE := 34.0
@@ -28,7 +28,17 @@ const BASH_STUN := 1.6
 const POTION_HEAL := 35
 
 var command := HeroCommand.new()
-var hp := MAX_HP
+var max_hp := BASE_MAX_HP
+var hp := BASE_MAX_HP
+# Changed by relics (see relics.gd).
+var relics: Array = []
+var damage_mult := 1.0
+var dodge_cd_mult := 1.0
+var bash_cd_mult := 1.0
+var stun_bonus := 0.0
+var light_drain_mult := 1.0
+var light_bonus_mult := 1.0
+var heal_on_kill := 0
 var light := Game.LIGHT_MAX
 var potions := 2
 var dead := false
@@ -97,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	swing_time = maxf(0.0, swing_time - delta)
 	flash = maxf(0.0, flash - delta * 6.0)
-	light = maxf(0.0, light - Game.LIGHT_DRAIN_PER_SEC * delta)
+	light = maxf(0.0, light - Game.LIGHT_DRAIN_PER_SEC * light_drain_mult * delta)
 	_update_light_visual()
 
 	var cmd := command
@@ -180,7 +190,7 @@ func _swing() -> void:
 			continue
 		if to_e.length() > 4.0 and absf(aim.angle_to(to_e)) > half_arc:
 			continue
-		Game.deal_damage_to_enemy(e, ATTACK_DAMAGE, global_position)
+		Game.deal_damage_to_enemy(e, ATTACK_DAMAGE * damage_mult, global_position)
 		hit_any = true
 	if hit_any:
 		Game.shake(1.5)
@@ -190,7 +200,7 @@ func _start_dodge(dir: Vector2) -> void:
 	state = "dodge"
 	state_time = DODGE_TIME
 	dash_dir = dir
-	dodge_cd = DODGE_COOLDOWN
+	dodge_cd = DODGE_COOLDOWN * dodge_cd_mult
 	invuln = DODGE_INVULN
 	Game.burst(global_position, Color(0.55, 0.5, 0.42, 0.6), 8, 30.0, 0.4, 120.0, 2.0)
 
@@ -199,7 +209,7 @@ func _start_bash() -> void:
 	state = "bash"
 	state_time = BASH_TIME
 	dash_dir = aim
-	bash_cd = BASH_COOLDOWN
+	bash_cd = BASH_COOLDOWN * bash_cd_mult
 	invuln = BASH_TIME + 0.1
 
 
@@ -207,8 +217,8 @@ func _bash_hit() -> void:
 	var hit_any := false
 	for e in Game.enemies():
 		if e.global_position.distance_to(global_position) <= 30.0:
-			Game.deal_damage_to_enemy(e, BASH_DAMAGE, global_position, 260.0)
-			e.stun(BASH_STUN)
+			Game.deal_damage_to_enemy(e, BASH_DAMAGE * damage_mult, global_position, 260.0)
+			e.stun(BASH_STUN + stun_bonus)
 			hit_any = true
 	Game.shake(3.5 if hit_any else 1.0)
 	swing_time = 0.18
@@ -219,11 +229,11 @@ func _drink_potion() -> void:
 	if potions <= 0:
 		Game.float_text(global_position, "no potions", Color("9c98a8"))
 		return
-	if hp >= MAX_HP:
+	if hp >= max_hp:
 		Game.float_text(global_position, "already fine", Color("9c98a8"))
 		return
 	potions -= 1
-	var healed := mini(POTION_HEAL, MAX_HP - hp)
+	var healed := mini(POTION_HEAL, max_hp - hp)
 	hp += healed
 	Game.float_text(global_position, "+%d" % healed, Color("7be07b"))
 	health_changed.emit(self)

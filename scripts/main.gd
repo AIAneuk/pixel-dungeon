@@ -35,7 +35,8 @@ static var start_level := 0
 
 
 func _ready() -> void:
-	Game.new_run()
+	var saved := Game.load_run() if start_level == 0 else {}
+	Game.new_run(int(saved.get("seed", -1)))
 	Game.enemy_health_mult = 1.0
 
 	var dark := CanvasModulate.new()
@@ -82,7 +83,19 @@ func _ready() -> void:
 	add_child(controller)
 
 	level_index = start_level
+	if not saved.is_empty():
+		# Carry on from the last level reached.
+		level_index = clampi(int(saved.level), 0, LEVELS.size() - 1)
+		for r in saved.relics:
+			Relics.apply(hero, r)
+		hero.potions = int(saved.potions)
+		hero.max_hp = int(saved.max_hp)
+		hero.hp = int(saved.hp)
+		hero.light = float(saved.light)
+		run_time = float(saved.time)
 	_load_level(level_index)
+	if not saved.is_empty():
+		hud.show_message("Run resumed", 2.0)
 	if not DisplayServer.is_touchscreen_available():
 		hud.show_message("WASD move  J attack  K roll  L bash  Q potion", 6.0)
 
@@ -183,7 +196,15 @@ func _load_level(index: int) -> void:
 				world.add_child(e)
 
 	hud.level_text = "Level %d/%d  %s" % [index + 1, LEVELS.size(), info.name]
+	_save()
 	hud.show_message(info.name, 2.5)
+
+
+func _save() -> void:
+	Game.save_run({
+		"seed": Game.run_seed, "level": level_index, "hp": hero.hp, "max_hp": hero.max_hp,
+		"potions": hero.potions, "light": hero.light, "relics": hero.relics, "time": run_time,
+	})
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -214,6 +235,10 @@ func _on_waystone_reached() -> void:
 	if _changing:
 		return
 	_changing = true
+	# A shrine offers a relic before the next level.
+	hud.show_shrine(Relics.offer(Game.rng, hero.relics))
+	var id: String = await hud.relic_chosen
+	Relics.apply(hero, id)
 	hud.fade_through(func():
 		level_index += 1
 		_load_level(level_index)
@@ -221,6 +246,9 @@ func _on_waystone_reached() -> void:
 
 
 func _on_enemy_killed(e: Node2D) -> void:
+	if hero.heal_on_kill > 0 and not hero.dead and hero.hp < hero.max_hp:
+		hero.hp = mini(hero.max_hp, hero.hp + hero.heal_on_kill)
+		Game.float_text(hero.global_position, "+%d" % hero.heal_on_kill, Color("7be07b"))
 	var roll := Game.rng.randf()
 	var kind := ""
 	if roll < 0.1:
@@ -236,6 +264,7 @@ func _on_enemy_killed(e: Node2D) -> void:
 
 func _on_boss_killed(_b: Node) -> void:
 	finished = true
+	Game.clear_run()
 	Game.shake(8.0)
 	hud.show_message("Archmage Mossrot crumbles", 3.0)
 	await get_tree().create_timer(2.5).timeout
@@ -243,12 +272,14 @@ func _on_boss_killed(_b: Node) -> void:
 
 
 func _on_hero_died(_h: Node) -> void:
+	Game.clear_run()  # death takes everything
 	Game.shake(6.0)
 	await get_tree().create_timer(1.2).timeout
 	hud.show_death(LEVELS[level_index].name, Game.run_seed)
 
 
 func _restart() -> void:
+	Game.clear_run()
 	get_tree().paused = false
 	start_level = 0
 	get_tree().reload_current_scene()
