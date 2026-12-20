@@ -4,9 +4,10 @@ A real-time pixel dungeon crawler for Android phones, made with Godot 4.
 Your lantern is your life: its light shrinks over time, and enemies are
 easier to hurt inside it.
 
-**Where we are:** first playable build. One crypt arena, the Warden, three
-enemy types and the lantern light. Waves of enemies keep coming and get
-harder until you fall.
+**Where we are:** playable prototype. The Warden walks through four dark
+forest levels full of zombie wizards, then fights Archmage Mossrot.
+
+![A forest level](docs/screenshots/forest-level.png)
 
 - [How to try the game](docs/HOW_TO_PLAY.md) on an Android phone or a Windows PC
 - [Art packs to consider](docs/ART_PACKS.md)
@@ -16,6 +17,8 @@ harder until you fall.
 
 - Engine: Godot 4.8, "Compatibility" renderer (works on older Android phones).
 - Screen: 640x360 game pixels, scaled up crisply; landscape.
+- `art/` holds the pixel art as PNG files. The placeholder art is made by
+  `python3 tools/make_art.py`; bought art can simply replace the PNGs.
 - `scripts/` holds all the game code. Everything is built in code, so there
   are almost no scene files to break.
 - `scripts/game.gd` holds the shared rules (damage, light, random seed).

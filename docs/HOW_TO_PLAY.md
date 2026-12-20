@@ -49,14 +49,48 @@ follow steps 3 to 5 above.
 
 On a PC you can also click the on-screen buttons with the mouse.
 
+## How a run works
+
+You walk through the **Gloomwood**, a dark forest of mossy ruins, one level
+at a time. Each level has clearings where zombie wizards sleep. Wake them,
+defeat them all, and the **waystone** at the end of the road lights up; a
+little gold arrow points the way. Touch it to go to the next level.
+
+| Level | What waits there |
+|---|---|
+| 1. Gloomwood Edge | Rotting Acolytes |
+| 2. The Sunken Graves | Acolytes and Grave Mages |
+| 3. Ruins of the Hex Order | Acolytes, Mages and Plague Hulks |
+| 4. The Deep Dark | Everything, in bigger groups |
+| 5. Mossrot's Sanctum | **Archmage Mossrot**, the boss |
+
+Between levels a **mossy shrine** offers three relics; pick one. Relics
+stack, so your choices shape how you play (stronger sword, faster rolls, a
+slower-burning lantern, healing on kills, and more).
+
+The game **saves every time you reach a new level**. If you close the app
+or get a phone call, you carry on from that level with your relics. If you
+die, you lose everything, the save is wiped, and you start again at level 1.
+
+## The enemies
+
+- **Rotting Acolyte**: shambles up and claws. A red cone shows where it
+  will strike.
+- **Grave Mage**: keeps its distance and throws green skull bolts. A red
+  line shows its aim.
+- **Plague Hulk**: big and slow, then charges in a straight line. A long red
+  bar shows its path. If it hits a wall it is dazed.
+- **Archmage Mossrot**: makes dead hands burst from the ground (red rings),
+  rushes at you (red bar; he is dazed if he hits a wall), and below half
+  health raises Acolytes to help him.
+
 ## What to look for when you test
 
 - Does moving and rolling feel smooth and responsive?
-- Can you see every enemy attack coming? Red shapes show where an attack
-  will land: a cone for Skeletons, a line for Bone Archers, a long bar for
-  Grave Brutes.
-- Is the lantern fun? Your light shrinks over time. Walk into a brazier to
+- Can you always see attacks coming?
+- Is the lantern fun? Your light shrinks over time. Walk into a campfire to
   refill it. Enemies inside your light take extra damage (yellow numbers).
+- Does the forest feel dark and alive? Is it ever too dark to play?
 - Do you want "one more run" after you die?
 
 Tell Claude in the project what felt good, what felt bad, and anything that

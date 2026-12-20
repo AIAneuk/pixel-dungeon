@@ -8,30 +8,37 @@ extends CharacterBody2D
 signal killed(enemy)
 
 const KINDS := {
-	"skeleton": {
-		"name": "Skeleton", "behaviour": "chaser", "sprite": "skeleton",
-		"hp": 30, "speed": 52.0, "damage": 10, "range": 20.0,
-		"windup": 0.5, "recover": 0.7,
+	# A zombie apprentice that shambles at you and claws.
+	"acolyte": {
+		"name": "Rotting Acolyte", "behaviour": "chaser", "sprite": "acolyte",
+		"hp": 30, "speed": 52.0, "damage": 10, "range": 22.0,
+		"windup": 0.5, "recover": 0.7, "radius": 6.0,
 	},
-	"archer": {
-		"name": "Bone Archer", "behaviour": "shooter", "sprite": "archer",
-		"hp": 22, "speed": 42.0, "damage": 9, "range": 115.0,
-		"windup": 0.65, "recover": 1.5, "shot_speed": 115.0,
+	# A dead wizard that keeps its distance and throws green skull bolts.
+	"mage": {
+		"name": "Grave Mage", "behaviour": "shooter", "sprite": "mage",
+		"hp": 24, "speed": 40.0, "damage": 9, "range": 120.0,
+		"windup": 0.7, "recover": 1.5, "shot_speed": 115.0, "radius": 6.0,
 	},
-	"brute": {
-		"name": "Grave Brute", "behaviour": "charger", "sprite": "brute",
-		"hp": 60, "speed": 32.0, "damage": 18, "range": 140.0,
-		"windup": 0.8, "recover": 1.1, "charge_speed": 235.0, "charge_time": 0.55,
+	# A bloated zombie with a chained spellbook that charges in a line.
+	"hulk": {
+		"name": "Plague Hulk", "behaviour": "charger", "sprite": "hulk",
+		"hp": 65, "speed": 32.0, "damage": 18, "range": 140.0,
+		"windup": 0.85, "recover": 1.1, "charge_speed": 235.0, "charge_time": 0.55,
+		"radius": 9.0, "heavy": true,
 	},
 }
 
-var kind := "skeleton"
+var kind := "acolyte"
 var data: Dictionary
 var hp := 1
 var max_hp := 1
 var dead := false
 
-var state := "spawn"  # spawn, chase, windup, charge, recover, stunned
+var state := "spawn"  # sleep, spawn, chase, windup, charge, recover, stunned
+## Monsters placed in a level wait quietly until the hero comes close.
+var starts_asleep := false
+const WAKE_DISTANCE := 150.0
 var state_time := 0.0
 var lock_dir := Vector2.RIGHT
 var knock := Vector2.ZERO
@@ -59,14 +66,11 @@ func _ready() -> void:
 
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 7.0 if kind == "brute" else 5.0
+	circle.radius = data.radius
 	shape.shape = circle
-	shape.position = Vector2(0, 3)
 	add_child(shape)
 
-	sprite = Sprite2D.new()
-	sprite.texture = Art.tex(data.sprite)
-	sprite.material = Art.flash_material()
+	sprite = Art.sprite(data.sprite)
 	add_child(sprite)
 
 	# The telegraph lives on the overlay so it is visible even in the dark.
@@ -74,9 +78,13 @@ func _ready() -> void:
 	telegraph.enemy = self
 	Game.overlay.add_child(telegraph)
 
-	state = "spawn"
-	state_time = 0.7
-	sprite.modulate.a = 0.0
+	if starts_asleep:
+		state = "sleep"
+		sprite.modulate = Color(0.75, 0.75, 0.8)
+	else:
+		state = "spawn"
+		state_time = 0.7
+		sprite.modulate.a = 0.0
 
 
 func _exit_tree() -> void:
@@ -96,7 +104,13 @@ func _physics_process(delta: float) -> void:
 		to_hero = hero.global_position - global_position
 
 	velocity = Vector2.ZERO
+	_anim_time += delta
+	if state != "sleep" and state != "stunned":
+		sprite.frame = int(_anim_time * (10.0 if state == "charge" else 5.0)) % sprite.hframes
 	match state:
+		"sleep":
+			if hero and to_hero.length() < WAKE_DISTANCE:
+				wake()
 		"spawn":
 			sprite.modulate.a = 1.0 - clampf(state_time / 0.7, 0.0, 1.0)
 			if state_time <= 0.0:
@@ -109,7 +123,7 @@ func _physics_process(delta: float) -> void:
 			# Shake a little while winding up.
 			sprite.position = Vector2(randf_range(-0.7, 0.7), 0)
 			if data.behaviour == "shooter" and hero:
-				lock_dir = to_hero.normalized()  # archers track until they let go
+				lock_dir = to_hero.normalized()  # mages keep aiming until they let go
 			if state_time <= 0.0:
 				sprite.position = Vector2.ZERO
 				_release_attack(hero)
@@ -138,6 +152,21 @@ func _physics_process(delta: float) -> void:
 			Game.shake(3.0)
 			_set_state("stunned", data.recover + 0.6)
 	telegraph.queue_redraw()
+
+
+var _anim_time := 0.0
+
+
+func wake() -> void:
+	if state != "sleep":
+		return
+	sprite.modulate = Color.WHITE
+	Game.float_text(global_position, "!", Color("ff5a6a"))
+	_set_state("chase", 0.0)
+	# Wake up nearby friends too.
+	for e in Game.enemies():
+		if e != self and e.state == "sleep" and e.global_position.distance_to(global_position) < 90.0:
+			e.wake()
 
 
 func _chase(to_hero: Vector2) -> void:
@@ -206,11 +235,14 @@ func stun(seconds: float) -> void:
 func take_hit(amount: int, from: Vector2, knockback: float, bonus: bool) -> void:
 	if dead or state == "spawn":
 		return
+	if state == "sleep":
+		wake()
 	hp -= amount
 	flash = 1.0
-	var kb := knockback * (0.4 if kind == "brute" else 1.0)
+	var kb := knockback * (0.4 if data.get("heavy", false) else 1.0)
 	knock = (global_position - from).normalized() * kb
 	Game.damage_number(global_position, amount, Color("ffe08a") if bonus else Color("ffffff"))
+	Game.burst(global_position + Vector2(0, -10), Color(0.55, 1.0, 0.35, 0.9), 7, 70.0)
 	if hp <= 0:
 		_die()
 
@@ -223,6 +255,9 @@ func _die() -> void:
 	if is_instance_valid(telegraph):
 		telegraph.queue_free()
 	killed.emit(self)
+	# A puff of grave smoke and green motes as the magic leaves the body.
+	Game.burst(global_position + Vector2(0, -8), Color(0.45, 0.3, 0.6, 0.7), 16, 40.0, 0.9, 220.0, 3.0)
+	Game.burst(global_position + Vector2(0, -8), Color(0.6, 1.0, 0.4, 0.9), 10, 50.0, 0.8, 200.0, 1.0)
 	var t := create_tween()
 	t.tween_property(sprite, "modulate", Color(1, 0.3, 0.3, 0.0), 0.35)
 	t.parallel().tween_property(sprite, "scale", Vector2(1.3, 0.4), 0.35)
@@ -236,10 +271,12 @@ func draw_telegraph(ci: Node2D) -> void:
 	var pos := global_position
 	# Glowing eyes in the dark, so the player can always see what is coming.
 	if state != "spawn" and not Game.is_lit(pos):
-		var eye_y := -3.0 if kind != "brute" else -6.0
-		var c := Color(1.0, 0.25, 0.25, 0.9)
+		var eye_y: float = -sprite.texture.get_height() * 0.62 + 4.0
+		var c := Color(0.55, 1.0, 0.35, 0.9)
 		ci.draw_rect(Rect2(pos + Vector2(-2, eye_y), Vector2(1, 1)), c)
 		ci.draw_rect(Rect2(pos + Vector2(1, eye_y), Vector2(1, 1)), c)
+	if state == "sleep" and int(Time.get_ticks_msec() / 600) % 3 == 0:
+		ci.draw_string(ThemeDB.fallback_font, pos + Vector2(4, -sprite.texture.get_height() + 2), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.7, 0.8, 1.0, 0.7))
 	if state != "windup":
 		return
 	var progress := 1.0 - clampf(state_time / data.windup, 0.0, 1.0)

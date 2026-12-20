@@ -129,7 +129,7 @@ func _cooldown_fraction(key: String) -> float:
 		return 0.0
 	match key:
 		"dodge":
-			return hero.dodge_cd / hero.DODGE_COOLDOWN
+			return hero.dodge_cd / (hero.DODGE_COOLDOWN * hero.dodge_cd_mult)
 		"skill":
-			return hero.bash_cd / hero.BASH_COOLDOWN
+			return hero.bash_cd / (hero.BASH_COOLDOWN * hero.bash_cd_mult)
 	return 0.0

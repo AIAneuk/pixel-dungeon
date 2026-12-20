@@ -68,7 +68,7 @@ func is_lit(point: Vector2) -> bool:
 	for h in living_heroes():
 		if point.distance_to(h.global_position) <= h.light_radius() * 0.8:
 			return true
-	for b in get_tree().get_nodes_in_group("braziers"):
+	for b in get_tree().get_nodes_in_group("campfires"):
 		if b.lit and point.distance_to(b.global_position) <= b.LIGHT_RADIUS * 0.8:
 			return true
 	return false
@@ -81,7 +81,10 @@ func deal_damage_to_enemy(enemy: Node, amount: float, from: Vector2, knockback :
 	var final := amount
 	var crit := false
 	if is_lit(enemy.global_position):
-		final *= 1.0 + LIGHT_DAMAGE_BONUS
+		var mult := 1.0
+		for h in living_heroes():
+			mult = maxf(mult, h.light_bonus_mult)
+		final *= 1.0 + LIGHT_DAMAGE_BONUS * mult
 		crit = true
 	enemy.take_hit(roundi(final), from, knockback, crit)
 
@@ -90,6 +93,34 @@ func deal_damage_to_hero(hero: Node, amount: float, from: Vector2) -> void:
 	if not is_instance_valid(hero) or hero.dead:
 		return
 	hero.take_hit(roundi(amount * enemy_damage_mult), from)
+
+
+# --- Saving -------------------------------------------------------------
+# The run is saved every time the hero reaches a new level, so a phone call
+# or a flat battery never costs progress. Dying deletes the save.
+
+const SAVE_PATH := "user://run_save.json"
+
+
+func save_run(data: Dictionary) -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
+
+
+func load_run() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return {}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not f:
+		return {}
+	var parsed = JSON.parse_string(f.get_as_text())
+	return parsed if parsed is Dictionary else {}
+
+
+func clear_run() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
 
 func shake(strength: float) -> void:
@@ -104,6 +135,34 @@ func damage_number(pos: Vector2, amount: int, color: Color) -> void:
 	n.setup(str(amount), color)
 	n.position = pos + Vector2(rng.randf_range(-4, 4), -10)
 	overlay.add_child(n)
+
+
+## A quick spray of particles: sparks, ichor, smoke or dust.
+func burst(pos: Vector2, color: Color, amount := 8, speed := 60.0, life := 0.45, up := 0.0, size := 1.5) -> void:
+	if not is_instance_valid(overlay):
+		return
+	var p := CPUParticles2D.new()
+	p.position = pos
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = amount
+	p.lifetime = life
+	p.spread = 180.0
+	p.direction = Vector2(0, -1)
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.gravity = Vector2(0, 140.0 - up)
+	p.damping_min = 20.0
+	p.damping_max = 60.0
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size * 1.4
+	var fade := Gradient.new()
+	fade.set_color(0, color)
+	fade.set_color(1, Color(color.r, color.g, color.b, 0.0))
+	p.color_ramp = fade
+	overlay.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 func float_text(pos: Vector2, text: String, color: Color) -> void:
